@@ -7,31 +7,47 @@ import com.kwpugh.mining_dims.world.OreBiomeModifications;
 import me.shedaniel.autoconfig.AutoConfig;
 import me.shedaniel.autoconfig.serializer.JanksonConfigSerializer;
 import me.shedaniel.autoconfig.serializer.PartitioningSerializer;
-import net.fabricmc.api.ModInitializer;
-import net.minecraft.util.Identifier;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.ModLoadingContext;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 
-public class MiningDims implements ModInitializer
+@Mod(MiningDims.MOD_ID)
+public class MiningDims
 {
 	public static final String MOD_ID = "mining_dims";
 
-    public static final Identifier MOD_DIMENSION_ID = new Identifier(MiningDims.MOD_ID, "mining_dim");  // 384 -64
-    public static final Identifier MOD_DIMENSION2_ID = new Identifier(MiningDims.MOD_ID, "hunting_dim"); // 384 -64
-    public static final Identifier MOD_DIMENSION3_ID = new Identifier(MiningDims.MOD_ID, "caving_dim");  // 384 -64
-    public static final Identifier MOD_DIMENSION4_ID = new Identifier(MiningDims.MOD_ID, "nethering_dim"); // 128 0
-    public static final Identifier MOD_DIMENSION5_ID = new Identifier(MiningDims.MOD_ID, "climbing_dim");  // 384 -64
+    public static final ResourceLocation MOD_DIMENSION_ID = new ResourceLocation(MiningDims.MOD_ID, "mining_dim");  // 384 -64
+    public static final ResourceLocation MOD_DIMENSION2_ID = new ResourceLocation(MiningDims.MOD_ID, "hunting_dim"); // 384 -64
+    public static final ResourceLocation MOD_DIMENSION3_ID = new ResourceLocation(MiningDims.MOD_ID, "caving_dim");  // 384 -64
+    public static final ResourceLocation MOD_DIMENSION4_ID = new ResourceLocation(MiningDims.MOD_ID, "nethering_dim"); // 128 0
+    public static final ResourceLocation MOD_DIMENSION5_ID = new ResourceLocation(MiningDims.MOD_ID, "climbing_dim");  // 384 -64
 
     public static final MiningDimsConfig CONFIG = AutoConfig.register(MiningDimsConfig.class, PartitioningSerializer.wrap(JanksonConfigSerializer::new)).getConfig();
 
-    @Override
-    public void onInitialize()
+    public MiningDims()
     {
-        BlockInit.registerBlocks();
-        BlockInit.registerBlockItems();
-        ItemInit.init();
-        //PortalInit.registerPortal();
-        MiningDimsGroup.addGroup();
-        MiningDimsRegistry.setupDimension();
-        EnchantmentInit.registerEnchantments();
-        OreBiomeModifications.init();
-    }	
+        IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
+        IEventBus forgeEventBus = MinecraftForge.EVENT_BUS;
+
+        BlockInit.BLOCKS.register(modEventBus);
+        ItemInit.ITEMS.register(modEventBus);
+        EnchantmentInit.ENCHANTMENTS.register(modEventBus);
+        MiningDimsGroup.CREATIVE_MODE_TABS.register(modEventBus);
+        
+        modEventBus.addListener(this::commonSetup);
+        
+        forgeEventBus.register(this);
+    }
+    
+    private void commonSetup(final FMLCommonSetupEvent event)
+    {
+        event.enqueueWork(() -> {
+            MiningDimsRegistry.setupDimension();
+            OreBiomeModifications.init();
+        });
+    }
 }

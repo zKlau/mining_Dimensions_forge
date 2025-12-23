@@ -1,29 +1,29 @@
 package com.kwpugh.mining_dims.enchantments;
 
 import com.kwpugh.mining_dims.init.ItemInit;
-import net.minecraft.enchantment.Enchantment;
-import net.minecraft.enchantment.EnchantmentTarget;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentCategory;
 
 public class ReturningEnchantment extends Enchantment
 {
-    public ReturningEnchantment(Enchantment.Rarity weight, EnchantmentTarget target, EquipmentSlot... slotTypes)
+    public ReturningEnchantment(Rarity weight, EnchantmentCategory target, EquipmentSlot... slotTypes)
     {
         super(weight, target, slotTypes);
     }
 
     @Override
-    public int getMinPower(int level)
+    public int getMinCost(int level)
     {
         return 1 + 10 * (level - 1);
     }
 
     @Override
-    public int getMaxPower(int level)
+    public int getMaxCost(int level)
     {
-        return super.getMinPower(level) + 50;
+        return this.getMinCost(level) + 50;
     }
 
     @Override
@@ -33,19 +33,19 @@ public class ReturningEnchantment extends Enchantment
     }
 
     @Override
-    public boolean isTreasure() {
+    public boolean isTreasureOnly() {
         return true;
     }
 
     @Override
-    public boolean isAcceptableItem(ItemStack stack)
+    public boolean canEnchant(ItemStack stack)
     {
         Item item = stack.getItem();
-        if(item == ItemInit.MINING_TELEPORTER ||
-            item == ItemInit.CLIMBING_TELEPORTER ||
-                item == ItemInit.CAVING_TELEPORTER ||
-                item == ItemInit.HUNTING_TELEPORTER ||
-                item == ItemInit.NETHERING_TELEPORTER)
+        if(item == ItemInit.MINING_TELEPORTER.get() ||
+            item == ItemInit.CLIMBING_TELEPORTER.get() ||
+                item == ItemInit.CAVING_TELEPORTER.get() ||
+                item == ItemInit.HUNTING_TELEPORTER.get() ||
+                item == ItemInit.NETHERING_TELEPORTER.get())
         {
             return true;
         }

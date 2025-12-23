@@ -2,19 +2,17 @@ package com.kwpugh.mining_dims.init;
 
 import com.kwpugh.mining_dims.MiningDims;
 import com.kwpugh.mining_dims.enchantments.ReturningEnchantment;
-import net.minecraft.enchantment.Enchantment;
-import net.minecraft.enchantment.EnchantmentTarget;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.util.Identifier;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.Registry;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentCategory;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
 
 public class EnchantmentInit
 {
-    public static final Enchantment RETURNING = new ReturningEnchantment(Enchantment.Rarity.COMMON, EnchantmentTarget.WEARABLE, new EquipmentSlot[]{EquipmentSlot.MAINHAND});
+    public static final DeferredRegister<Enchantment> ENCHANTMENTS = DeferredRegister.create(ForgeRegistries.ENCHANTMENTS, MiningDims.MOD_ID);
 
-    public static void registerEnchantments()
-    {
-        Registry.register(Registries.ENCHANTMENT, new Identifier(MiningDims.MOD_ID, "returning"), RETURNING);
-    }
+    public static final RegistryObject<Enchantment> RETURNING = ENCHANTMENTS.register("returning",
+            () -> new ReturningEnchantment(Enchantment.Rarity.COMMON, EnchantmentCategory.WEARABLE, new EquipmentSlot[]{EquipmentSlot.MAINHAND}));
 }

@@ -2,40 +2,41 @@ package com.kwpugh.mining_dims.items;
 
 import com.kwpugh.mining_dims.init.MiningDimsRegistry;
 import com.kwpugh.mining_dims.util.TeleporterUtil;
-import net.minecraft.client.item.TooltipContext;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
-import net.minecraft.util.Hand;
-import net.minecraft.util.TypedActionResult;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.world.World;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.Level;
 
+import javax.annotation.Nullable;
 import java.util.List;
 
 public class HuntingTeleporter extends BaseTeleporter
 {
-    public HuntingTeleporter(Item.Settings settings)
+    public HuntingTeleporter(Item.Properties settings)
     {
         super(settings);
     }
 
-    private RegistryKey<World> dimKey = MiningDimsRegistry.MININGDIMS_WORLD_KEY2;
+    private ResourceKey<Level> dimKey = MiningDimsRegistry.MININGDIMS_WORLD_KEY2;
 
     @Override
-    public TypedActionResult<ItemStack> use(World world, PlayerEntity player, Hand hand)
+    public InteractionResultHolder<ItemStack> use(Level world, Player player, InteractionHand hand)
     {
-        ItemStack stack = player.getStackInHand(hand);
+        ItemStack stack = player.getItemInHand(hand);
         TeleporterUtil.movePlayer(dimKey, world, player, hand);
 
-        return TypedActionResult.success(stack);
+        return InteractionResultHolder.success(stack);
     }
 
     @Override
-    public void appendTooltip(ItemStack itemStack, World world, List<Text> tooltip, TooltipContext tooltipContext)
+    public void appendHoverText(ItemStack itemStack, @Nullable Level world, List<Component> tooltip, TooltipFlag tooltipContext)
     {
-        tooltip.add(Text.translatable("item.mining_dims.teleporter.desc").formatted(Formatting.GREEN));
+        tooltip.add(Component.translatable("item.mining_dims.teleporter.desc").withStyle(ChatFormatting.GREEN));
     }
 }

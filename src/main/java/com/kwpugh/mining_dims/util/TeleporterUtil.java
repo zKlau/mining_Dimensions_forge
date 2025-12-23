@@ -2,76 +2,71 @@ package com.kwpugh.mining_dims.util;
 
 import com.kwpugh.mining_dims.init.EnchantmentInit;
 import com.kwpugh.mining_dims.init.MiningDimsRegistry;
-import net.fabricmc.fabric.api.dimension.v1.FabricDimensions;
-import net.minecraft.block.Blocks;
-import net.minecraft.block.Material;
-import net.minecraft.enchantment.EnchantmentHelper;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.text.Text;
-import net.minecraft.util.Hand;
-import net.minecraft.util.TypedActionResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.world.TeleportTarget;
-import net.minecraft.world.World;
-import net.minecraft.world.chunk.Chunk;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.Random;
 
 public class TeleporterUtil
 {
-    public static TypedActionResult<ItemStack> movePlayer(RegistryKey<World> dimKey, World world, PlayerEntity player, Hand hand)
+    public static InteractionResultHolder<ItemStack> movePlayer(ResourceKey<Level> dimKey, Level world, Player player, InteractionHand hand)
     {
-        ItemStack stack = player.getStackInHand(hand);
-        ItemStack stack1 = player.getStackInHand(hand);
+        ItemStack stack = player.getItemInHand(hand);
+        ItemStack stack1 = player.getItemInHand(hand);
 
         int heightMax;
         int heightMin;
 
-        // Only run on server side
-        if(world.isClient) return TypedActionResult.success(stack);
+        if(world.isClientSide) return InteractionResultHolder.success(stack);
 
-        // If teleporter is enchanted, check for Returning and return to Overworld bed if so
-        if(player.isSneaking() && (EnchantmentHelper.getLevel(EnchantmentInit.RETURNING, player.getEquippedStack(EquipmentSlot.MAINHAND)) > 0))
+        if(player.isShiftKeyDown() && (EnchantmentHelper.getItemEnchantmentLevel(EnchantmentInit.RETURNING.get(), player.getItemBySlot(EquipmentSlot.MAINHAND)) > 0))
         {
-            ServerWorld serverWorld = ((ServerWorld)world).getServer().getWorld(World.OVERWORLD);
-            ServerPlayerEntity serverPlayer = (ServerPlayerEntity) player;
+            ServerLevel serverWorld = world.getServer().getLevel(Level.OVERWORLD);
+            ServerPlayer serverPlayer = (ServerPlayer) player;
 
-            if(serverPlayer.getSpawnPointPosition() != null) //player bed location not null
+            if(serverPlayer.getRespawnPosition() != null)
             {
-                BlockPos bedLoc = serverPlayer.getSpawnPointPosition(); //get player bed position
+                BlockPos bedLoc = serverPlayer.getRespawnPosition();
                 serverPlayer.stopRiding();
 
-                serverPlayer.teleport(serverWorld, bedLoc.getX() + 0.5F, bedLoc.getY(), bedLoc.getZ() + 0.5F, serverPlayer.getYaw(), serverPlayer.getPitch());
-                world.playSound((PlayerEntity)null, player.getX(), player.getY(), player.getZ(), SoundEvents.ITEM_CHORUS_FRUIT_TELEPORT, SoundCategory.NEUTRAL, 0.5F, 0.4F / (world.getRandom().nextFloat() * 0.4F + 0.8F));
+                serverPlayer.teleportTo(serverWorld, bedLoc.getX() + 0.5F, bedLoc.getY(), bedLoc.getZ() + 0.5F, serverPlayer.getYRot(), serverPlayer.getXRot());
+                world.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.CHORUS_FRUIT_TELEPORT, SoundSource.NEUTRAL, 0.5F, 0.4F / (world.getRandom().nextFloat() * 0.4F + 0.8F));
 
-                player.sendMessage((Text.translatable("item.mining_dims.teleporter4")), true);   //Welcome Home!
+                player.displayClientMessage(Component.translatable("item.mining_dims.teleporter4"), true);
 
-                TypedActionResult.success(stack1);
+                return InteractionResultHolder.success(stack1);
             }
             else
             {
-                player.sendMessage((Text.translatable("item.mining_dims.teleporter5")), true);  //Set a bed spawn first!
+                player.displayClientMessage(Component.translatable("item.mining_dims.teleporter5"), true);
 
-                TypedActionResult.success(stack);
+                return InteractionResultHolder.success(stack);
             }
         }
 
-        // Logic to either send to dim of teleporter in hand or back to Overworld, depending on current location
-        if(!player.isSneaking())
+        if(!player.isShiftKeyDown())
         {
-            ServerWorld destWorld;
-            ServerWorld overWorld = ((ServerWorld)world).getServer().getWorld(World.OVERWORLD);
-            ServerWorld targetWorld = ((ServerWorld)world).getServer().getWorld(dimKey);
-            ServerPlayerEntity serverPlayer = (ServerPlayerEntity) player;
-            RegistryKey<World> currentWorldKey = world.getRegistryKey();
+            ServerLevel destWorld;
+            ServerLevel overWorld = world.getServer().getLevel(Level.OVERWORLD);
+            ServerLevel targetWorld = world.getServer().getLevel(dimKey);
+            ServerPlayer serverPlayer = (ServerPlayer) player;
+            ResourceKey<Level> currentWorldKey = world.dimension();
 
             if(currentWorldKey == dimKey)
             {
@@ -83,7 +78,7 @@ public class TeleporterUtil
             }
 
             assert destWorld != null;
-            RegistryKey<World> destKey = destWorld.getRegistryKey();
+            ResourceKey<Level> destKey = destWorld.dimension();
 
             heightMax = getHeightMax(destKey);
             heightMin = getHeightMin(destKey);
@@ -94,72 +89,67 @@ public class TeleporterUtil
 
                 if (i == 1)
                 {
-                    serverPlayer.sendMessage((Text.translatable("item.mining_dims.teleporter1")), true);   //checking...
+                    serverPlayer.displayClientMessage(Component.translatable("item.mining_dims.teleporter1"), true);
                 }
 
                 if (i > 1)
                 {
-                    serverPlayer.sendMessage((Text.translatable("item.mining_dims.teleporter2")), true);
+                    serverPlayer.displayClientMessage(Component.translatable("item.mining_dims.teleporter2"), true);
                 }
 
-                BlockPos playerLoc = player.getBlockPos();
+                BlockPos playerLoc = player.blockPosition();
                 Random rand = new Random();
 
-                // Use players current x and z for starting point
                 int x = Math.round(playerLoc.getX()) + rand.nextInt(10 + 5) - 5;
-                int y = heightMax;   // starting height for a given dimension
+                int y = heightMax;
                 int z = Math.round(playerLoc.getZ()) + rand.nextInt(10 + 5) - 5;
 
-                Chunk chunk = destWorld.getChunk(x >> 4, z >> 4);
+                LevelChunk chunk = destWorld.getChunk(x >> 4, z >> 4);
 
-                //Let's avoid putting them underground
                 while(y > heightMin)
                 {
                     y--;
                     BlockPos groundPos = new BlockPos(x, y - 2, z);
 
-                    boolean isAir = chunk.getBlockState(groundPos).getMaterial() == Material.AIR;
+                    boolean isAir = chunk.getBlockState(groundPos).isAir();
                     boolean isBedrock = chunk.getBlockState(groundPos).getBlock() == Blocks.BEDROCK;
                     boolean isLava = chunk.getBlockState(groundPos).getBlock() == Blocks.LAVA || chunk.getBlockState(groundPos).getBlock() == Blocks.MAGMA_BLOCK;
                     boolean canFit = (y - 2) > heightMin;
 
                     if (!isAir && !isBedrock && !isLava && canFit)
                     {
-                        // If block pos under feet is water, place a stone block
-                        if(chunk.getBlockState(groundPos).getMaterial().equals(Material.WATER)) chunk.setBlockState(groundPos, Blocks.STONE.getDefaultState(), false);
+                        if(chunk.getBlockState(groundPos).getFluidState().getType() == Fluids.WATER) chunk.setBlockState(groundPos, Blocks.STONE.defaultBlockState(), false);
 
                         BlockPos legPos = new BlockPos(x, y - 1, z);
 
-                        if (chunk.getBlockState(legPos).getMaterial() == Material.AIR)
+                        if (chunk.getBlockState(legPos).isAir())
                         {
                             BlockPos headPos = new BlockPos(x, y, z);
 
-                            if (chunk.getBlockState(headPos).getMaterial() == Material.AIR)
+                            if (chunk.getBlockState(headPos).isAir())
                             {
                                 serverPlayer.stopRiding();
 
-                                Vec3d destVec = new Vec3d(x, y, z);
-                                TeleportTarget teleportTarget = new TeleportTarget(destVec, null, player.getYaw(), player.getPitch());
-                                FabricDimensions.teleport(serverPlayer, destWorld, teleportTarget);
+                                Vec3 destVec = new Vec3(x, y, z);
+                                serverPlayer.teleportTo(destWorld, destVec.x, destVec.y, destVec.z, player.getYRot(), player.getXRot());
 
                                 serverPlayer.fallDistance = 0.0F;
-                                world.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ENTITY_ENDERMAN_TELEPORT, SoundCategory.NEUTRAL, 0.5F, 0.4F / (world.getRandom().nextFloat() * 0.4F + 0.8F));
+                                world.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.NEUTRAL, 0.5F, 0.4F / (world.getRandom().nextFloat() * 0.4F + 0.8F));
 
-                                return TypedActionResult.success(stack);
+                                return InteractionResultHolder.success(stack);
                             }
                         }
                     }
                 }
             }
 
-            serverPlayer.sendMessage((Text.translatable("item.mining_dims.teleporter3")), true);
+            serverPlayer.displayClientMessage(Component.translatable("item.mining_dims.teleporter3"), true);
         }
 
-        return TypedActionResult.success(stack);
+        return InteractionResultHolder.success(stack);
     }
 
-    // Testing different values
-    private static int getHeightMax(RegistryKey<World> destKey)
+    private static int getHeightMax(ResourceKey<Level> destKey)
     {
         if(destKey == MiningDimsRegistry.MININGDIMS_WORLD_KEY4)
         {
@@ -171,8 +161,7 @@ public class TeleporterUtil
         }
     }
 
-    // Testing different values
-    private static int getHeightMin(RegistryKey<World> destKey)
+    private static int getHeightMin(ResourceKey<Level> destKey)
     {
         if(destKey == MiningDimsRegistry.MININGDIMS_WORLD_KEY || destKey == MiningDimsRegistry.MININGDIMS_WORLD_KEY2 || destKey == MiningDimsRegistry.MININGDIMS_WORLD_KEY5)
         {
