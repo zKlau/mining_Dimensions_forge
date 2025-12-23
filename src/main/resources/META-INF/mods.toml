@@ -1,0 +1,38 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="MIT"
+issueTrackerURL="https://www.curseforge.com/minecraft/mc-mods/mining-dimensions-fabric"
+
+[[mods]]
+modId="mining_dims"
+version="${version}"
+displayName="Mining Dimensions"
+authors="Kevin Pugh"
+description='''
+Providing a few worlds for resources
+'''
+logoFile="assets/mining_dims/textures/item/mining_teleporter.png"
+
+[[mixins]]
+config="mining_dims.mixins.json"
+
+[[dependencies.mining_dims]]
+modId="forge"
+mandatory=true
+versionRange="[47,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.mining_dims]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1,1.21)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.mining_dims]]
+modId="cloth_config"
+mandatory=true
+versionRange="[11.1,)"
+ordering="NONE"
+side="BOTH"
